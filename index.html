@@ -1,297 +1,872 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080d18">
-  <title>Kannada Live — IPTV Player</title>
-  <style>
-    :root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--panel2:#0c1525;--line:rgba(137,169,220,.15);--text:#eef5ff;--muted:#91a2bd;--blue:#20baff;--red:#ff405c;--radius:18px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50% -20%,#12305a 0,transparent 42%),var(--bg)}
-    button,input{font:inherit}button{cursor:pointer}
-    .topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;padding:14px clamp(14px,3vw,40px);background:rgba(8,13,24,.9);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
-    .brand{display:flex;align-items:center;gap:10px;white-space:nowrap}.brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;color:#00111d;font-weight:900;background:linear-gradient(135deg,#64e0ff,#168aff);box-shadow:0 0 24px #20baff4d}
-    .brand-name{font-weight:850;letter-spacing:.1em;font-size:14px}.brand-name span{color:var(--blue)}
-    .top-actions{display:flex;align-items:center;gap:8px;flex:1;min-width:0;justify-content:flex-end;flex-wrap:wrap}
-    .switch-btn,.load-btn{border:1px solid var(--line);border-radius:10px;padding:10px 13px;color:#dceaff;background:#122139;font-size:12px;font-weight:750;white-space:nowrap}
-    .switch-btn.active{color:#06121d;background:var(--blue);border-color:var(--blue)}
-    .playlist-form{display:flex;gap:8px;flex:1;max-width:560px;min-width:220px}
-    .playlist-form input,.search-wrap input{width:100%;min-width:0;color:var(--text);background:#0c1525;border:1px solid var(--line);outline:none;border-radius:10px;padding:11px 13px}
-    input:focus{border-color:#20baffb3;box-shadow:0 0 0 3px #20baff1a}
-    .load-btn{color:#00111d;border:0;background:linear-gradient(110deg,#62ddff,#1c9dff);padding-inline:17px}
-    .load-btn:disabled{opacity:.6;cursor:wait}
-    .layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;padding:24px clamp(14px,3vw,40px) 36px;max-width:1700px;margin:auto}
-    .main-column{min-width:0}.player-shell{overflow:hidden;border-radius:var(--radius);background:#02050a;border:1px solid #64a0e633;box-shadow:0 18px 55px #0005,0 0 35px #1289ff12}
-    .video-stage{position:relative;aspect-ratio:16/9;background:#02050a}video{display:block;width:100%;height:100%;object-fit:contain;background:#02050a}
-    .live-pill{position:absolute;top:15px;left:15px;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#080d18c9;border:1px solid #ffffff1a;font-size:10px;font-weight:850;letter-spacing:.12em;pointer-events:none}
-    .live-dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:pulse 1.4s infinite}@keyframes pulse{50%{opacity:.35}}
-    .player-info{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 19px}
-    .now-label{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
-    .channel-title{margin:5px 0 0;font-size:clamp(17px,2vw,22px);font-weight:800}.channel-category{color:var(--blue);font-size:12px;margin-top:4px}
-    .controls{display:flex;gap:7px;flex-shrink:0}.control-btn{width:41px;height:41px;border-radius:11px;color:#dceaff;background:#142238;border:1px solid var(--line);font-size:17px}
-    .control-btn:hover{color:var(--blue);border-color:#20baff80}
-    .hint{margin:13px 3px 0;color:var(--muted);font-size:11px;line-height:1.55}
-    .status{margin:9px 3px 0;min-height:17px;color:var(--muted);font-size:11px}.status.error{color:#ff9aa7}
-    .sidebar{min-width:0;align-self:start;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(160deg,#111c2ef7,#0a111ef7);overflow:hidden}
-    .sidebar-head{padding:18px 17px 13px;border-bottom:1px solid var(--line)}.sidebar-title-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-    .sidebar h2{margin:0;font-size:14px;letter-spacing:.05em}.channel-count{color:var(--muted);font-size:10px}
-    .search-wrap{position:relative;margin-top:13px}.search-wrap input{padding-left:36px}.search-icon{position:absolute;left:12px;top:9px;color:var(--muted)}
-    .categories{display:flex;gap:7px;overflow-x:auto;padding:12px 15px 13px;scrollbar-width:thin;border-bottom:1px solid var(--line)}
-    .category-pill{flex:0 0 auto;border:1px solid var(--line);color:#aebdd3;background:#0d1829;border-radius:999px;padding:7px 11px;font-size:10px;font-weight:750}
-    .category-pill.active{color:#06121d;background:var(--blue);border-color:var(--blue);box-shadow:0 0 15px #20baff38}
-    .channel-list{max-height:min(660px,calc(100vh - 285px));overflow-y:auto;padding:8px}
-    .channel-card{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:10px;margin:3px 0;border-radius:12px;color:var(--text);border:1px solid transparent;background:transparent;transition:.18s}
-    .channel-card:hover{background:#234c7a33;border-color:var(--line)}
-    .channel-card.active{background:linear-gradient(100deg,#168bff2b,#168bff0a);border-color:#20baff80;box-shadow:inset 3px 0 var(--blue),0 0 18px #20baff14}
-    .channel-logo{flex:0 0 43px;width:43px;height:43px;display:grid;place-items:center;border-radius:10px;background:#17263c;color:#8ddfff;font-size:12px;font-weight:850;object-fit:contain;padding:5px}
-    .channel-copy{min-width:0;flex:1}.channel-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:750}
-    .channel-meta{display:inline-block;margin-top:5px;color:#8ddfff;background:#14314a;border:1px solid #20baff25;border-radius:5px;padding:2px 6px;font-size:9px}
-    .empty-state{padding:26px 13px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6}
-    .footer-note{padding:11px 16px 14px;color:#71829d;font-size:10px;line-height:1.5;border-top:1px solid var(--line)}
-    @media(max-width:950px){.layout{grid-template-columns:1fr;gap:16px}.channel-list{max-height:470px}}
-    @media(max-width:650px){
-      .topbar{align-items:stretch;flex-direction:column;gap:11px;padding:12px 13px}.top-actions{justify-content:flex-start;gap:7px}
-      .switch-btn{padding:9px 10px;font-size:10px}.playlist-form{flex-basis:100%;max-width:none;min-width:0}
-      .playlist-form input{font-size:11px;padding:10px}.load-btn{font-size:11px;padding-inline:14px}
-      .layout{padding:12px 11px 22px;gap:12px}.video-stage{height:45vh;min-height:215px;max-height:430px;aspect-ratio:auto}
-      .player-info{padding:12px}.controls{gap:5px}.control-btn{width:36px;height:36px}
-      .channel-list{max-height:none}
-    }
-  </style>
-</head>
-<body>
-<header class="topbar">
-  <div class="brand"><div class="brand-mark">K</div><div class="brand-name">KANNADA <span>LIVE</span></div></div>
-  <div class="top-actions">
-    <button class="switch-btn active" id="kannadaBtn" type="button">Kannada (Default)</button>
-    <button class="switch-btn" id="indiaBtn" type="button">All India</button>
-    <form class="playlist-form" id="playlistForm">
-      <input id="playlistUrl" type="url" aria-label="Custom M3U playlist URL" placeholder="Paste custom public .m3u URL">
-      <button class="load-btn" id="loadBtn" type="submit">Load</button>
-    </form>
-  </div>
-</header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Alpha TV - Premium Live Streaming</title>
 
-<main class="layout">
-  <section class="main-column" aria-label="Live video player">
-    <div class="player-shell">
-      <div class="video-stage">
-        <video id="video" controls autoplay playsinline></video>
-        <div class="live-pill"><span class="live-dot"></span> LIVE</div>
-      </div>
-      <div class="player-info">
-        <div><div class="now-label">Now playing</div><h1 class="channel-title" id="currentTitle">Loading Kannada channels…</h1><div class="channel-category" id="currentCategory">Kannada</div></div>
-        <div class="controls">
-          <button class="control-btn" id="prevBtn" title="Previous channel" aria-label="Previous channel">⏮</button>
-          <button class="control-btn" id="reloadBtn" title="Reload stream" aria-label="Reload stream">↻</button>
-          <button class="control-btn" id="nextBtn" title="Next channel" aria-label="Next channel">⏭</button>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="logo/Logo-PNG.png" />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&family=Hind+Siliguri:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- HLS Player Library -->
+    <script src="hls.js"></script>
+
+    <!-- FontAwesome Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="style.css?v=1.1.7" />
+  </head>
+
+  <body>
+    <!-- Animated background mesh -->
+    <div class="bg-mesh">
+      <div class="glow-orb orb-1"></div>
+      <div class="glow-orb orb-2"></div>
+      <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="app-container">
+      <!-- LEFT SECTION: PLAYER & METADATA -->
+      <aside class="player-section">
+        <header class="header">
+          <div class="logo-container">
+            <img
+              src="logo/Logo-PNG.png"
+              alt="Alpha TV Logo"
+              class="brand-logo"
+            />
+            <h1 class="logo">Alpha <span>TV</span></h1>
+          </div>
+
+          <!-- Header Update Notification -->
+          <div id="headerUpdateNotification" class="header-update-notification hidden">
+            <i class="fa-solid fa-rocket header-update-icon"></i>
+            <span class="header-update-text">Update Available</span>
+            <a id="headerUpdateLink" href="#" class="header-update-btn" onclick="handleUpdateDownload(event)">Update</a>
+          </div>
+
+          <div class="header-right-widgets">
+            <!-- View Mode Toggle (2D / 3D) -->
+            <div class="view-toggle-container">
+              <div class="view-toggle-slider" id="viewToggleSlider"></div>
+              <button class="view-toggle-btn active" id="btnToggle3D" onclick="setViewMode('3d')">3D</button>
+              <button class="view-toggle-btn" id="btnToggle2D" onclick="setViewMode('2d')">2D</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="player-wrapper">
+          <div class="video-container">
+            <video id="video" autoplay playsinline autopictureinpicture></video>
+
+            <!-- Neon Loading Spinner -->
+            <div id="playerLoader" class="player-loader hidden">
+              <div class="spinner"></div>
+              <span>Buffering stream...</span>
+            </div>
+
+            <!-- Unmute Overlay Banner -->
+            <div id="unmuteOverlay" class="unmute-overlay hidden" onclick="handleUnmuteOverlayClick(event)">
+              <i class="fa-solid fa-volume-xmark"></i>
+              <span>মিউট করা আছে, সাউন্ড অন করতে ট্যাপ করুন 🔊</span>
+            </div>
+          </div>
+
+          <!-- Custom Control Bar Overlay -->
+          <div class="custom-controls" id="customControls">
+            <button
+              class="control-btn"
+              onclick="prevChannel()"
+              title="Previous Channel"
+            >
+              <i class="fa-solid fa-backward-step"></i>
+            </button>
+            <button
+              class="control-btn play-pause-btn"
+              onclick="togglePlay()"
+              title="Play/Pause"
+            >
+              <i class="fa-solid fa-play"></i>
+            </button>
+            <button
+              class="control-btn"
+              onclick="nextChannel()"
+              title="Next Channel"
+            >
+              <i class="fa-solid fa-forward-step"></i>
+            </button>
+            <button
+              class="control-btn"
+              onclick="toggleMute()"
+              title="Mute"
+              id="volumeBtn"
+            >
+              <i class="fa-solid fa-volume-high"></i>
+            </button>
+            <!-- Quality Selector -->
+            <div class="quality-selector-container">
+              <button
+                class="control-btn"
+                id="qualityBtn"
+                onclick="toggleQualityMenu(event)"
+                title="Video Quality"
+                style="display: none;"
+              >
+                <i class="fa-solid fa-gear"></i>
+              </button>
+              <div id="qualityMenu" class="quality-menu hidden">
+                <!-- Dynamically populated options -->
+              </div>
+            </div>
+
+            <!-- Chat Toggle Button -->
+            <button
+              class="control-btn"
+              id="chatToggleControlBtn"
+              onclick="toggleChat()"
+              title="Toggle Live Chat / লাইভ চ্যাট"
+            >
+              <i class="fa-solid fa-comments"></i>
+            </button>
+
+            <button
+              class="control-btn"
+              onclick="toggleFullscreen()"
+              title="Fullscreen"
+            >
+              <i class="fa-solid fa-expand"></i>
+            </button>
+          </div>
+
+          <!-- Live Chat Container -->
+          <div id="liveChatContainer" class="live-chat-container">
+            <div class="chat-header">
+              <div class="chat-header-title" id="chatHeaderTitle">
+                <i class="fa-solid fa-comments"></i> Live Chat / লাইভ চ্যাট
+              </div>
+              <div class="chat-header-actions">
+                <span id="chatNickname" class="chat-nickname" onclick="changeNickname()" title="Edit Nickname">User <i class="fa-solid fa-pen"></i></span>
+                <button class="chat-toggle-collapse-btn" onclick="toggleChatCollapse()" title="Toggle Chat"><i class="fa-solid fa-chevron-down"></i></button>
+              </div>
+            </div>
+            <div class="chat-body" id="chatBody">
+              <div class="chat-messages" id="chatMessages">
+                <div class="chat-system-message">Welcome to Alpha TV Chat! Type below to chat live. (লাইভ চ্যাটে স্বাগতম!)</div>
+              </div>
+            </div>
+            <div class="chat-input-row">
+              <input type="search" id="chatInput" name="alpha_chat_message_v1" placeholder="Write a message... / মেসেজ লিখুন..." onkeydown="handleChatInputKey(event)" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button id="chatSendBtn" onclick="sendChatMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Channel Info Card -->
+        <div class="current-channel-card" id="currentChannelCard">
+          <div class="current-channel-logo-container">
+            <div id="currentChannelFallback" class="fallback-avatar hidden">
+              N
+            </div>
+            <img
+              id="currentChannelLogo"
+              src=""
+              alt=""
+              onerror="handleCurrentLogoError()"
+            />
+          </div>
+          <div class="current-channel-details">
+            <div class="current-channel-meta-row">
+              <span class="live-badge">
+                <span class="live-dot"></span> LIVE
+              </span>
+              <!-- Mini Live Counter (Visible on mobile only, aligned side-by-side with LIVE badge) -->
+              <div class="header-live-badge">
+                <div class="header-stat-item">
+                  <span class="header-ping"></span>
+                  <i class="fa-solid fa-eye"></i>
+                  <span id="headerLiveCount">--</span>
+                </div>
+                <div class="header-stat-divider"></div>
+                <div class="header-stat-item">
+                  <i class="fa-solid fa-users"></i>
+                  <span id="headerTotalCount">--</span>
+                </div>
+              </div>
+            </div>
+            <h2 id="currentChannelTitle">Select a channel</h2>
+            <p id="currentChannelCategory">M3U Stream Player</p>
+          </div>
+        </div>
+
+        <!-- Server Selector Container (Dynamic) -->
+        <div id="serverSelectorContainer" class="server-selector-container hidden">
+          <div class="server-selector-title">
+            <i class="fa-solid fa-server"></i> Select Server / সার্ভার নির্বাচন
+          </div>
+          <div class="server-buttons-grid" id="serverButtonsGrid">
+            <!-- Dynamic server buttons will be inserted here -->
+          </div>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="stats-card">
+          <div class="stat-item">
+            <div class="stat-icon-container live">
+              <i class="fa-solid fa-eye"></i>
+              <span class="stat-ping"></span>
+            </div>
+            <div class="stat-content">
+              <span class="stat-count" id="liveCount">--</span>
+              <span class="stat-desc">Live Watching</span>
+            </div>
+          </div>
+
+          <div class="stat-divider"></div>
+
+          <div class="stat-item">
+            <div class="stat-icon-container total">
+              <i class="fa-solid fa-users"></i>
+            </div>
+            <div class="stat-content">
+              <span class="stat-count" id="totalCount">--</span>
+              <span class="stat-desc">Total Visits</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer">
+          © 2026 <span class="accent-text">Alpha TV</span>. All rights reserved.
+        </footer>
+      </aside>
+
+      <!-- RIGHT SECTION: CHANNELS, FILTERS & SEARCH -->
+      <main class="channels-section">
+        <!-- Search & Control Header -->
+        <div class="search-filter-sticky">
+          <div class="search-bar-row">
+            <div class="search-wrapper">
+              <span class="search-icon"
+                ><i class="fa-solid fa-magnifying-glass"></i
+              ></span>
+              <input
+                type="search"
+                id="search"
+                name="alpha_search_query_v1"
+                placeholder="Search among all channels..."
+                onkeyup="searchChannels()"
+                autocomplete="one-time-code"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+              />
+              <button
+                class="clear-search-btn"
+                id="clearSearch"
+                onclick="clearSearchInput()"
+                style="display: none"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <div class="search-options-right">
+              <button class="settings-trigger-btn" onclick="openSettingsModal()" title="Add Custom Playlist / কাস্টম প্লেলিস্ট যোগ করুন">
+                <i class="fa-solid fa-circle-plus"></i> Add Playlist
+              </button>
+            </div>
+          </div>
+
+          <!-- Category Pill Filter List -->
+          <div class="categories-wrapper">
+            <div class="categories-container" id="categoriesContainer">
+              <div class="category-list" id="categoryList">
+                <button
+                  class="category-pill active"
+                  onclick="filterCategory('All')"
+                >
+                  All Channels
+                </button>
+                <!-- Dynamic category pills will be inserted here -->
+              </div>
+            </div>
+            <!-- Scroll indicators -->
+            <button
+              class="scroll-indicator scroll-left hidden"
+              id="scrollLeftBtn"
+              onclick="scrollCategories('left')"
+              title="Scroll Left"
+            >
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button
+              class="scroll-indicator scroll-right"
+              id="scrollRightBtn"
+              onclick="scrollCategories('right')"
+              title="Scroll Right"
+            >
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Channels Grid -->
+        <div class="channels-grid-wrapper">
+          <div class="channel-grid" id="channelGrid">
+            <!-- Dynamic channel cards will be inserted here -->
+          </div>
+          <div id="noResults" class="no-results-msg hidden">
+            <span>📺</span>
+            <p>No channels found matching your search</p>
+          </div>
+
+          <!-- Main Footer -->
+          <footer class="main-footer">
+            <div class="footer-grid">
+              <!-- Column 1: About Section -->
+              <div class="footer-col footer-about">
+                <div class="footer-logo-container">
+                  <img
+                    src="logo/Logo-PNG.png"
+                    alt="Alpha TV Logo"
+                    class="footer-brand-logo"
+                  />
+                  <span class="logo footer-logo">Alpha <span>TV</span></span>
+                </div>
+                <p class="footer-desc">
+                  Alpha TV is your premium online streaming destination,
+                  bringing you live channels from around the world. Stream your
+                  favorite news, sports, movies, and entertainment anywhere,
+                  anytime.
+                </p>
+                <div class="footer-socials">
+                  <a
+                    href="https://www.facebook.com/shahriar.thebrowncat"
+                    target="_blank"
+                    title="Facebook"
+                    class="social-btn facebook"
+                  >
+                    <i class="fa-brands fa-facebook"></i>
+                  </a>
+                  <a
+                    href="https://t.me/Alpha_TV_Official"
+                    target="_blank"
+                    title="Telegram Channel"
+                    class="social-btn telegram"
+                  >
+                    <i class="fa-brands fa-telegram"></i>
+                  </a>
+                  <a
+                    href="https://instagram.com/shahriar_thebrowncat"
+                    target="_blank"
+                    title="Instagram"
+                    class="social-btn instagram"
+                  >
+                    <i class="fa-brands fa-instagram"></i>
+                  </a>
+                  <a
+                    href="https://twitter.com/ShariarAlways"
+                    target="_blank"
+                    title="Twitter"
+                    class="social-btn twitter"
+                  >
+                    <i class="fa-brands fa-twitter"></i>
+                  </a>
+                  <a
+                    href="https://linkedin.com/in/shariarahamed"
+                    target="_blank"
+                    title="LinkedIn"
+                    class="social-btn linkedin"
+                  >
+                    <i class="fa-brands fa-linkedin"></i>
+                  </a>
+                  <a
+                    href="https://github.com/Shariar-Ahamed"
+                    target="_blank"
+                    title="GitHub"
+                    class="social-btn github"
+                  >
+                    <i class="fa-brands fa-github"></i>
+                  </a>
+                </div>
+              </div>
+
+              <!-- Column 2: Quick Links -->
+              <div class="footer-col">
+                <h3 class="footer-col-title">Quick Links</h3>
+                <ul class="footer-links">
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link"
+                      onclick="location.reload(); return false;"
+                      ><i class="fa-solid fa-chevron-right"></i> Home</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link"
+                      onclick="resetToDefaultApp(event)"
+                      ><i class="fa-solid fa-chevron-right"></i> Live TV</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link"
+                      onclick="scrollToCategories(event)"
+                      ><i class="fa-solid fa-chevron-right"></i> Categories</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link"
+                      onclick="showTermsModal('privacy', event)"
+                      ><i class="fa-solid fa-chevron-right"></i> Privacy
+                      Policy</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link"
+                      onclick="showTermsModal('terms', event)"
+                      ><i class="fa-solid fa-chevron-right"></i> Terms of
+                      Service</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link"
+                      onclick="showDisclaimerModal(event)"
+                      ><i class="fa-solid fa-chevron-right"></i> Disclaimer</a
+                    >
+                  </li>
+                </ul>
+              </div>
+
+              <!-- Column 3: TV Categories -->
+              <div class="footer-col">
+                <h3 class="footer-col-title">TV Categories</h3>
+                <ul class="footer-links">
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link footer-cat-link"
+                      data-category="News"
+                      ><i class="fa-solid fa-tv"></i> News</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link footer-cat-link"
+                      data-category="Entertainment"
+                      ><i class="fa-solid fa-tv"></i> Entertainment</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link footer-cat-link"
+                      data-category="Sports"
+                      ><i class="fa-solid fa-tv"></i> Sports</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link footer-cat-link"
+                      data-category="Movies"
+                      ><i class="fa-solid fa-tv"></i> Movies</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link footer-cat-link"
+                      data-category="Musics"
+                      ><i class="fa-solid fa-tv"></i> Music</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="footer-link footer-cat-link"
+                      data-category="Kids"
+                      ><i class="fa-solid fa-tv"></i> Kids</a
+                    >
+                  </li>
+                </ul>
+              </div>
+
+              <!-- Column 4: Contact Information -->
+              <div class="footer-col">
+                <h3 class="footer-col-title">Contact Info</h3>
+                <ul class="footer-contact-list">
+                  <li>
+                    <i class="fa-solid fa-envelope"></i>
+                    <div>
+                      <span>Email Support</span>
+                      <a href="mailto:shariaralways@gmail.com"
+                        >shariaralways@gmail.com</a
+                      >
+                    </div>
+                  </li>
+                  <li>
+                    <i class="fa-solid fa-globe"></i>
+                    <div>
+                      <span>Official Website</span>
+                      <a href="https://www.shariarahamed.me/" target="_blank"
+                        >www.shariarahamed.me</a
+                      >
+                    </div>
+                  </li>
+                  <li>
+                    <i class="fa-brands fa-telegram"></i>
+                    <div>
+                      <span>Telegram Channel</span>
+                      <a href="https://t.me/Alpha_TV_Official" target="_blank"
+                        >@Alpha_TV_Official</a
+                      >
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="footer-bottom">
+              <div class="footer-copyright">
+                © 2026 <span class="accent-text">Alpha TV</span>. All rights
+                reserved.
+              </div>
+              <div class="footer-developer">
+                Designed & Developed by
+                <a
+                  href="https://github.com/Shariar-Ahamed"
+                  target="_blank"
+                  class="developer-name"
+                  >Shariar Ahamed</a
+                >
+              </div>
+            </div>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <!-- Back to Top Button -->
+    <button id="backToTopBtn" class="back-to-top hidden" title="Back to Top">
+      <i class="fa-solid fa-chevron-up"></i>
+    </button>
+
+    <!-- Custom Popup Modal -->
+    <div id="infoModal" class="custom-modal hidden" aria-hidden="true">
+      <div class="custom-modal-overlay" onclick="closeInfoModal()"></div>
+      <div class="custom-modal-card">
+        <button class="custom-modal-close-btn" onclick="closeInfoModal()" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="custom-modal-header">
+          <h2 id="modalTitle">Privacy Policy</h2>
+        </div>
+        <div class="custom-modal-content">
+          <p id="modalText">Content goes here...</p>
+        </div>
+        <div class="custom-modal-footer">
+          <button class="custom-modal-btn" onclick="closeInfoModal()">Got It</button>
         </div>
       </div>
     </div>
-    <p class="hint">Select a channel to play. Public streams may be offline, geo-restricted, or blocked by browser CORS policy.</p>
-    <div class="status" id="status" role="status" aria-live="polite">Fetching the public Kannada playlist…</div>
-  </section>
 
-  <aside class="sidebar" aria-label="Channel browser">
-    <div class="sidebar-head">
-      <div class="sidebar-title-row"><h2>CHANNELS</h2><span class="channel-count" id="channelCount">0 channels</span></div>
-      <div class="search-wrap"><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="Search channels…" aria-label="Search channels"></div>
+    <!-- Custom Warning Popup Modal -->
+    <div id="warningModal" class="custom-modal hidden" aria-hidden="true">
+      <div class="custom-modal-overlay" onclick="closeWarningModal()"></div>
+      <div class="custom-modal-card warning-modal-card">
+        <button class="custom-modal-close-btn" onclick="closeWarningModal()" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="custom-modal-header warning-modal-header">
+          <i class="fa-solid fa-triangle-exclamation warning-modal-icon"></i>
+          <h2 id="warningModalTitle">নিরাপত্তা সতর্কতা</h2>
+        </div>
+        <div class="custom-modal-content warning-modal-content">
+          <p class="warning-main-text">এই চ্যানেলটি HTTP স্ট্রিম ব্যবহার করে, যা আপনার ব্রাউজারের নিরাপত্তা নীতির কারণে এখানে চালানো সম্ভব নয়।</p>
+          <div class="warning-methods">
+            <p class="methods-title">চ্যানেলটি দেখতে নিচের যেকোনো একটি পদ্ধতি অনুসরণ করুন:</p>
+            <div class="method-item">
+              <span class="method-number">পদ্ধতি ১:</span>
+              <span class="method-desc">Browser Settings ➜ Site Settings ➜ Insecure Content ➜ Allow করে পেজটি পুনরায় লোড করুন।</span>
+            </div>
+            <div class="method-item">
+              <span class="method-number">পদ্ধতি ২:</span>
+              <span class="method-desc">আরও ভালো অভিজ্ঞতার জন্য আমাদের Android App ব্যবহার করুন।</span>
+            </div>
+          </div>
+        </div>
+        <div class="custom-modal-footer warning-modal-footer">
+          <a href="https://github.com/Shariar-Ahamed/online-tv-streaming-platform/releases" class="custom-modal-btn warning-app-download-btn download-apk-link" target="_blank">
+            <i class="fa-brands fa-android"></i> Download Android App
+          </a>
+          <button class="custom-modal-btn warning-modal-btn" onclick="closeWarningModal()">Got It</button>
+        </div>
+      </div>
     </div>
-    <div class="categories" id="categories"></div>
-    <div class="channel-list" id="channelList"><div class="empty-state">Loading Kannada live channels…</div></div>
-    <div class="footer-note">Use public streams and playlists you are authorized to access. Stream availability depends on each provider.</div>
-  </aside>
-</main>
 
-<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-<script>
-(() => {
-  "use strict";
-  const PLAYLISTS = {
-    kannada: "https://iptv-org.github.io/iptv/languages/kan.m3u",
-    india: "https://iptv-org.github.io/iptv/countries/in.m3u"
-  };
-  // Public HLS demo fallbacks, used only if the Kannada playlist cannot be fetched or parsed.
-  const FALLBACK_CHANNELS = [
-    {name:"Mux Public Test 1",group:"Demo",logo:"",url:"https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"},
-    {name:"Mux Public Test 2",group:"Demo",logo:"",url:"https://test-streams.mux.dev/test_001/stream.m3u8"}
-  ];
-  const $ = id => document.getElementById(id);
-  const video = $("video"), listEl = $("channelList"), categoriesEl = $("categories");
-  let channels = [], activeIndex = -1, activeCategory = "All", hls = null, activePlaylist = "kannada";
-  let loadToken = 0;
+    <!-- App Required Modal for Server 1 (Browser Only)
+    <div id="appRequiredModal" class="custom-modal hidden" aria-hidden="true">
+      <div class="custom-modal-overlay" onclick="closeAppRequiredModal()"></div>
+      <div class="custom-modal-card warning-modal-card">
+        <button class="custom-modal-close-btn" onclick="closeAppRequiredModal()" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="custom-modal-header warning-modal-header">
+          <i class="fa-solid fa-triangle-exclamation warning-modal-icon"></i>
+          <h2 id="appRequiredModalTitle">মোবাইল অ্যাপ প্রয়োজন</h2>
+        </div>
+        <div class="custom-modal-content warning-modal-content">
+          <p class="warning-main-text">
+            <strong>Server 1 (Toffee Live)</strong> ব্রাউজারের কঠোর নিরাপত্তা ও CORS নীতিমালার কারণে সরাসরি ওয়েব ব্রাউজারে চালানো সম্ভব নয়।
+          </p>
+          <div class="warning-methods">
+            <p class="methods-title">চ্যানেলটি দেখতে নিচের পদ্ধতি অনুসরণ করুন:</p>
+            <div class="method-item">
+              <span class="method-number">ধাপ ১:</span>
+              <span class="method-desc">নিচের বাটনটি ক্লিক করে আমাদের অফিসিয়াল **Android App (APK)** ডাউনলোড করুন।</span>
+            </div>
+            <div class="method-item">
+              <span class="method-number">ধাপ ২:</span>
+              <span class="method-desc">অ্যাপটি আপনার ফোনে ইনস্টল করে ওপেন করুন এবং সরাসরি **Server 1** প্লে করুন।</span>
+            </div>
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 15px; font-style: italic; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
+            * নোট: ব্রাউজারে খেলা দেখতে চাইলে আপনি <strong>Server 2</strong>, <strong>Server 3</strong> অথবা <strong>Server 4</strong> ব্যবহার করতে পারেন।
+          </p>
+        </div>
+        <div class="custom-modal-footer warning-modal-footer">
+          <a href="https://github.com/Shariar-Ahamed/online-tv-streaming-platform/releases" class="custom-modal-btn warning-app-download-btn download-apk-link" target="_blank">
+            <i class="fa-brands fa-android"></i> Download Android App
+          </a>
+          <button class="custom-modal-btn warning-modal-btn" onclick="closeAppRequiredModal()">Got It</button>
+        </div>
+      </div>
+    </div>
+    -->
 
-  function status(message, error=false) {
-    $("status").textContent = message;
-    $("status").classList.toggle("error", error);
-  }
-  function initials(name) {
-    return (name || "TV").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
-  }
-  function parseM3U(text, baseUrl) {
-    const lines = text.replace(/^\uFEFF/,"").split(/\r?\n/");
-    const result = [];
-    let pending = null;
-    for (const raw of lines) {
-      const line = raw.trim();
-      if (!line) continue;
-      if (line.startsWith("#EXTINF:")) {
-        const comma = line.indexOf(",");
-        const metadata = comma >= 0 ? line.slice(0,comma) : line;
-        const displayName = comma >= 0 ? line.slice(comma+1).trim() : "";
-        const attrs = {};
-        const re = /([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-        let match;
-        while ((match = re.exec(metadata))) attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? "";
-        pending = {
-          name: displayName || attrs["tvg-name"] || "Unknown channel",
-          logo: attrs["tvg-logo"] || "",
-          group: attrs["group-title"] || "Uncategorized"
-        };
-      } else if (!line.startsWith("#") && pending) {
-        try {
-          const url = new URL(line, baseUrl);
-          if (url.protocol === "http:" || url.protocol === "https:") result.push({...pending,url:url.href});
-        } catch (_) {}
-        pending = null;
-      }
-    }
-    return result;
-  }
-  function renderCategories() {
-    const discovered = [...new Set(channels.map(c=>c.group || "Uncategorized"))];
-    const preferred = ["News","Entertainment","Movies","Music"];
-    const groups = ["All",...preferred.filter(g=>discovered.some(d=>d.toLowerCase()===g.toLowerCase())),
-      ...discovered.filter(g=>!preferred.some(p=>p.toLowerCase()===g.toLowerCase()))];
-    if (!groups.includes(activeCategory)) activeCategory = "All";
-    categoriesEl.replaceChildren();
-    groups.forEach(group=>{
-      const btn=document.createElement("button");
-      btn.type="button"; btn.className="category-pill"+(group===activeCategory?" active":"");
-      btn.textContent=group;
-      btn.addEventListener("click",()=>{activeCategory=group;renderCategories();renderChannels();});
-      categoriesEl.appendChild(btn);
-    });
-  }
-  function renderChannels() {
-    const q=$("searchInput").value.trim().toLocaleLowerCase();
-    const filtered=channels.map((channel,index)=>({channel,index})).filter(({channel})=>
-      (activeCategory==="All" || (channel.group||"Uncategorized")===activeCategory) &&
-      channel.name.toLocaleLowerCase().includes(q));
-    $("channelCount").textContent=`${filtered.length} / ${channels.length} channels`;
-    listEl.replaceChildren();
-    if (!filtered.length) {
-      const empty=document.createElement("div"); empty.className="empty-state";
-      empty.textContent=channels.length?"No channels match your search or category.":"No channels available.";
-      listEl.appendChild(empty); return;
-    }
-    filtered.forEach(({channel,index})=>{
-      const card=document.createElement("button"); card.type="button";
-      card.className="channel-card"+(index===activeIndex?" active":"");
-      let logo;
-      if (channel.logo) {
-        logo=document.createElement("img"); logo.className="channel-logo"; logo.alt=""; logo.loading="lazy"; logo.src=channel.logo;
-        logo.onerror=()=>{const fallback=document.createElement("div");fallback.className="channel-logo";fallback.textContent=initials(channel.name);logo.replaceWith(fallback);};
-      } else {
-        logo=document.createElement("div");logo.className="channel-logo";logo.textContent=initials(channel.name);
-      }
-      const copy=document.createElement("span");copy.className="channel-copy";
-      const name=document.createElement("span");name.className="channel-name";name.textContent=channel.name;
-      const meta=document.createElement("span");meta.className="channel-meta";meta.textContent=channel.group||"Uncategorized";
-      copy.append(name,meta);card.append(logo,copy);card.addEventListener("click",()=>playChannel(index));
-      listEl.appendChild(card);
-    });
-  }
-  function updateNowPlaying() {
-    const channel=channels[activeIndex]; if(!channel)return;
-    $("currentTitle").textContent=channel.name;
-    $("currentCategory").textContent=channel.group||"Uncategorized";
-    renderChannels();
-  }
-  function stopPlayer() {
-    if(hls){hls.destroy();hls=null;}
-    video.pause();video.removeAttribute("src");video.load();
-  }
-  function streamError() {
-    status("Stream offline or blocked by CORS — try next channel",true);
-  }
-  function playChannel(index) {
-    if(!channels.length)return;
-    activeIndex=(index+channels.length)%channels.length;
-    const channel=channels[activeIndex];updateNowPlaying();stopPlayer();
-    status(`Connecting to ${channel.name}…`);
-    if(window.Hls && Hls.isSupported()) {
-      hls=new Hls({enableWorker:true,lowLatencyMode:true,backBufferLength:30});
-      hls.loadSource(channel.url);hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED,()=>{
-        video.play().then(()=>status(`Playing ${channel.name}`)).catch(()=>status(`Ready: press Play to start ${channel.name}.`));
-      });
-      hls.on(Hls.Events.ERROR,(_event,data)=>{
-        if(data.fatal){stopPlayer();streamError();}
-      });
-    } else if(video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src=channel.url;
-      video.addEventListener("loadedmetadata",()=>video.play().catch(()=>status("Stream ready — press Play to start.")),{once:true});
-      video.onerror=streamError;
-    } else {
-      status("HLS playback is not supported in this browser.",true);
-    }
-  }
-  async function loadPlaylist(url, label) {
-    const token=++loadToken;
-    let parsedUrl;
-    try {
-      parsedUrl=new URL(url);
-      if(!["http:","https:"].includes(parsedUrl.protocol))throw new Error("Only http/https playlist URLs are supported.");
-    } catch(e){status("Please enter a valid public M3U URL.",true);return false;}
-    status(`Fetching ${label} playlist…`);
-    try {
-      const response=await fetch(parsedUrl.href,{cache:"no-store"});
-      if(!response.ok)throw new Error(`HTTP ${response.status}`);
-      const parsed=parseM3U(await response.text(),parsedUrl.href);
-      if(token!==loadToken)return false;
-      if(!parsed.length)throw new Error("No playable EXTINF entries found");
-      channels=parsed;activeIndex=-1;activeCategory="All";$("searchInput").value="";
-      renderCategories();renderChannels();playChannel(0);
-      status(`Loaded ${parsed.length} channels from ${label}.`);
-      return true;
-    } catch(e) {
-      if(token!==loadToken)return false;
-      status(`${label} playlist could not be loaded — ${e.message}. Using demo fallback streams.`,true);
-      return false;
-    }
-  }
-  async function switchPlaylist(kind) {
-    activePlaylist=kind;
-    $("kannadaBtn").classList.toggle("active",kind==="kannada");
-    $("indiaBtn").classList.toggle("active",kind==="india");
-    const url=PLAYLISTS[kind];
-    $("playlistUrl").value=url;
-    const ok=await loadPlaylist(url,kind==="kannada"?"Kannada":"All India");
-    if(!ok && kind==="kannada") {
-      channels=[...FALLBACK_CHANNELS];activeIndex=-1;activeCategory="All";
-      renderCategories();renderChannels();playChannel(0);
-      status("Kannada playlist unavailable — demo fallback streams loaded.",true);
-    }
-  }
-  $("kannadaBtn").addEventListener("click",()=>switchPlaylist("kannada"));
-  $("indiaBtn").addEventListener("click",()=>switchPlaylist("india"));
-  $("playlistForm").addEventListener("submit",async e=>{
-    e.preventDefault();
-    const url=$("playlistUrl").value.trim();if(!url){status("Paste a playlist URL first.",true);return;}
-    const btn=$("loadBtn");btn.disabled=true;btn.textContent="Loading…";
-    const ok=await loadPlaylist(url,"custom");
-    if(ok){activePlaylist="custom";$("kannadaBtn").classList.remove("active");$("indiaBtn").classList.remove("active");}
-    btn.disabled=false;btn.textContent="Load";
-  });
-  $("searchInput").addEventListener("input",renderChannels);
-  $("prevBtn").addEventListener("click",()=>playChannel(activeIndex-1));
-  $("nextBtn").addEventListener("click",()=>playChannel(activeIndex+1));
-  $("reloadBtn").addEventListener("click",()=>playChannel(activeIndex));
+    <!-- In-App Update Modal (Android Only) -->
+    <div id="updateModal" class="custom-modal hidden" aria-hidden="true">
+      <div class="custom-modal-overlay" onclick="closeUpdateModal()"></div>
+      <div class="custom-modal-card update-modal-card">
+        <button class="custom-modal-close-btn" onclick="closeUpdateModal()" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="custom-modal-header update-modal-header">
+          <i class="fa-solid fa-rocket update-modal-icon"></i>
+          <h2 id="updateModalTitle">নতুন আপডেট উপলব্ধ!</h2>
+        </div>
+        <div class="custom-modal-content update-modal-content">
+          <p class="update-main-text">অ্যাপটি নির্বিঘ্নে ব্যবহার করতে এবং নতুন ফিচার উপভোগ করতে এখনই লেটেস্ট সংস্করণটি ডাউনলোড করুন।</p>
+          
+          <!-- Installation Warning Note -->
+          <div class="update-note-box">
+            <i class="fa-solid fa-circle-info update-note-icon"></i>
+            <p class="update-note-text">
+              <strong>💡 অনুরোধ:</strong> ইনস্টলেশন সংক্রান্ত সমস্যা এড়াতে, নতুন সংস্করণটি ইনস্টল করার পূর্বে আপনার ফোনে থাকা আগের অ্যাপটি অনুগ্রহ করে আনইনস্টল (Uninstall) করে নিন।
+            </p>
+          </div>
 
-  // Start with Kannada as requested. If the playlist fetch fails, use the demo streams.
-  window.onload=()=>switchPlaylist("kannada");
-})();
-</script>
-</body>
+          <div class="update-changelog-container">
+            <p class="changelog-title">নতুন সংস্করণে কী কী পরিবর্তন করা হয়েছে:</p>
+            <div id="updateChangelog" class="update-changelog">
+              <!-- Changelog details will be dynamically injected here -->
+            </div>
+          </div>
+        </div>
+        <div class="custom-modal-footer update-modal-footer">
+          <a id="updateDownloadLink" href="#" class="custom-modal-btn update-download-btn" onclick="handleUpdateDownload(event)">
+            <i class="fa-brands fa-android"></i> Update Now
+          </a>
+          <button class="custom-modal-btn update-later-btn" onclick="closeUpdateModal()">Later</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Disclaimer Modal -->
+    <div id="disclaimerModal" class="custom-modal hidden" aria-hidden="true">
+      <div class="custom-modal-overlay" onclick="closeDisclaimerModal()"></div>
+      <div class="custom-modal-card disclaimer-card">
+        <button class="custom-modal-close-btn" onclick="closeDisclaimerModal()" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="custom-modal-header disclaimer-header">
+          <i class="fa-solid fa-triangle-exclamation disclaimer-icon"></i>
+          <h2>দ্রষ্টব্য / Disclaimer</h2>
+        </div>
+        <div class="custom-modal-content disclaimer-content">
+          <p class="disclaimer-text">
+            এই প্ল্যাটফর্মের সকল স্ট্রিম লিংক ও সোর্স ইন্টারনেটে <strong>পাবলিকভাবে উপলব্ধ</strong> জায়গা থেকে সংগ্রহ করা হয়েছে। আমরা কোনো কন্টেন্ট <strong>হোস্ট, আপলোড বা মালিকানা দাবি করি না</strong> — শুধু পাবলিক লিংকগুলো একত্র ও যাচাই করি।
+          </p>
+          <p class="disclaimer-subtext">
+            কোনো স্ট্রিম বা কন্টেন্টে কপিরাইট সংক্রান্ত আপত্তি থাকলে সরাসরি মূল সোর্সের সাথে যোগাযোগ করার জন্য অনুরোধ করা হলো। এই প্ল্যাটফর্মটি শুধুমাত্র ইন্টারনেটে থাকা পাবলিক লিঙ্কগুলো সহজে উপভোগ করার জন্য তৈরি করা হয়েছে।
+          </p>
+        </div>
+        <div class="custom-modal-footer disclaimer-footer">
+          <button class="custom-modal-btn disclaimer-accept-btn" onclick="acceptDisclaimer()">আমি বুঝেছি</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Telegram Community Join Modal (First-Time Users, shows after Disclaimer) -->
+    <div id="joinCommunityModal" class="custom-modal hidden" aria-hidden="true">
+      <div class="custom-modal-overlay"></div>
+      <div class="custom-modal-card disclaimer-card" style="max-width: 420px; text-align: center; padding: 30px 24px;">
+        <!-- Telegram Logo Circle -->
+        <div style="display: flex; justify-content: center; margin-bottom: 20px;">
+          <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #2aabee 0%, #229ed9 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(34, 158, 217, 0.4); animation: warningPulse 1.5s infinite alternate;">
+            <i class="fa-brands fa-telegram" style="font-size: 45px; color: #fff;"></i>
+          </div>
+        </div>
+        
+        <div class="custom-modal-header" style="justify-content: center; border: none; padding-bottom: 0;">
+          <h2 style="font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; color: #fff;">আমাদের কমিউনিটিতে যুক্ত হোন</h2>
+        </div>
+        
+        <div class="custom-modal-content" style="gap: 15px; margin-top: 15px; padding: 0;">
+          <p class="warning-main-text" style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; text-align: center; margin: 0;">
+            <strong>Alpha TV</strong> ব্যবহার করতে আমাদের অফিশিয়াল Telegram চ্যানেলে যুক্ত হোন — নতুন আপডেট, চ্যানেল লিস্ট আর সাপোর্ট সবার আগে পাবেন।
+          </p>
+        </div>
+        
+        <div class="custom-modal-footer" style="flex-direction: column; gap: 12px; margin-top: 25px; padding: 0;">
+          <!-- Join Channel Button -->
+          <a href="https://t.me/Alpha_TV_Official" target="_blank" class="custom-modal-btn" style="background: linear-gradient(135deg, #2aabee 0%, #229ed9 100%); color: #fff; width: 100%; height: 46px; font-weight: bold; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; box-shadow: 0 4px 15px rgba(34, 158, 217, 0.3); border: none; transition: all 0.2s ease;">
+            <i class="fa-brands fa-telegram" style="font-size: 1.2rem;"></i> Telegram চ্যানেলে যুক্ত হোন
+          </a>
+          
+          <!-- Continue Button -->
+          <button class="custom-modal-btn" onclick="acceptTelegramModal()" style="background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); border: 1px solid rgba(255, 255, 255, 0.08); width: 100%; height: 46px; font-weight: bold; border-radius: 12px; cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(255, 255, 255, 0.1)'; this.style.color='#fff';" onmouseout="this.style.background='rgba(255, 255, 255, 0.05)'; this.style.color='var(--text-secondary)';">
+            যুক্ত হয়ে চালিয়ে যান
+          </button>
+        </div>
+        
+        <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 15px; text-align: center; font-style: italic;">
+          প্রথমে "যুক্ত হোন"-এ ক্লিক করুন
+        </p>
+      </div>
+    </div>
+
+    <!-- Mobile Smart App Banner -->
+    <div id="mobileAppBanner" class="mobile-app-banner hidden">
+      <div class="banner-content">
+        <button class="banner-close-btn" onclick="closeAppBanner()" aria-label="Close Banner">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img src="logo/Logo-PNG.png" alt="Alpha TV Logo" class="banner-logo" />
+        <div class="banner-text">
+          <h4>Alpha TV Android App</h4>
+          <p>সেরা পারফরম্যান্স ও লাইভ চ্যানেল দেখতে অ্যাপ ডাউনলোড করুন।</p>
+        </div>
+      </div>
+      <a href="https://github.com/Shariar-Ahamed/online-tv-streaming-platform/releases" class="banner-download-btn download-apk-link" target="_blank">
+        <i class="fa-brands fa-android"></i> Download
+      </a>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="settings-modal hidden" aria-hidden="true" role="dialog">
+      <div class="settings-modal-content">
+        <header class="settings-header">
+          <h2><i class="fa-solid fa-folder-plus"></i> Add Playlist / প্লেলিস্ট যোগ করুন</h2>
+          <button class="settings-close-btn" onclick="closeSettingsModal()" aria-label="Close">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </header>
+
+        <div class="settings-body">
+          <!-- Active Playlist Info -->
+          <div class="settings-section playlist-status-section">
+            <h3>Active Playlist / সক্রিয় প্লেলিস্ট</h3>
+            <div id="playlistStatusBadge" class="playlist-badge default">Alpha TV (Default)</div>
+          </div>
+
+          <!-- M3U URL Input -->
+          <div class="settings-section">
+            <h3>Load M3U URL / কাস্টম প্লেলিস্ট লিঙ্ক</h3>
+            <p class="section-desc">Paste your M3U playlist link below to load custom channels:</p>
+            <div class="url-input-wrapper url-input-layout-stacked">
+              <input type="url" id="customM3uUrl" placeholder="https://example.com/playlist.m3u" />
+              <input type="text" id="customChannelName" placeholder="Channel Name / চ্যানেলের নাম (Optional for single link)" />
+              <button onclick="loadCustomM3uUrl()" class="settings-btn primary-btn">Load URL</button>
+            </div>
+            <p id="urlErrorText" class="settings-error hidden"></p>
+          </div>
+
+          <!-- M3U File Upload -->
+          <div class="settings-section">
+            <h3>Upload M3U File / ফাইল আপলোড</h3>
+            <p class="section-desc">Upload a local `.m3u` or `.m3u8` playlist file from your device:</p>
+            <input type="file" id="customM3uFile" accept=".m3u,.m3u8" style="display: none;" onchange="loadCustomM3uFile(event)" />
+            <button onclick="document.getElementById('customM3uFile').click()" class="settings-btn secondary-btn">
+              <i class="fa-solid fa-file-upload"></i> Choose M3U File / ফাইল সিলেক্ট করুন
+            </button>
+            <p id="fileErrorText" class="settings-error hidden"></p>
+          </div>
+
+          <!-- Reset Section -->
+          <div class="settings-section reset-section">
+            <h3>Reset Playlist / ডিফল্ট প্লেলিস্ট</h3>
+            <p class="section-desc">Clear your custom playlist and return to default Alpha TV channels:</p>
+            <button onclick="resetToDefaultPlaylist()" class="settings-btn danger-btn">
+              <i class="fa-solid fa-arrow-rotate-left"></i> Restore Alpha TV Channels
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nickname Modal -->
+    <div id="nicknameModal" class="settings-modal hidden" aria-hidden="true" role="dialog">
+      <div class="settings-modal-content nickname-modal-content" style="max-width: 380px;">
+        <header class="settings-header">
+          <h2><i class="fa-solid fa-user-pen"></i> Edit Nickname</h2>
+          <button class="settings-close-btn" onclick="closeNicknameModal()" aria-label="Close Nickname Modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </header>
+        <div class="settings-body">
+          <div class="settings-section">
+            <p class="section-desc">Choose a nickname for live chat / আপনার ডাকনাম লিখুন (সর্বোচ্চ ১৫ অক্ষর):</p>
+            <div class="url-input-wrapper url-input-layout-stacked">
+              <input type="search" id="nicknameInput" name="alpha_nickname_v1" placeholder="Enter nickname... / ডাকনাম লিখুন" maxlength="15" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button onclick="saveNewNickname()" class="settings-btn primary-btn" style="width: 100%; margin-top: 10px;">Save Name</button>
+            </div>
+            <p id="nicknameErrorText" class="settings-error hidden"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Firebase Compat SDKs (App & Database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <!-- Custom Logic -->
+    <script src="script.js?v=1.1.7"></script>
+  </body>
 </html>

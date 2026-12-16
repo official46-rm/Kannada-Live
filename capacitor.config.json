@@ -1,0 +1,16 @@
+{
+  "appId": "com.alphatv.app",
+  "appName": "Alpha TV",
+  "webDir": "www",
+  "server": {
+    "allowNavigation": [
+      "*"
+    ],
+    "cleartext": true,
+    "hostname": "toffeelive.com",
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
